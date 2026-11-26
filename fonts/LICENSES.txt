@@ -1,0 +1,15 @@
+Fonts used on this site (all self-hosted, none loaded from the internet)
+
+In use (fonts/*.woff):
+  IBM Plex Serif  (regular, italic)  SIL Open Font License 1.1   licenses/IBM-Plex-OFL.txt
+  Inter           (400, 500)         SIL Open Font License 1.1   licenses/Inter.txt
+
+Only for type-test.html (fonts/alt/), delete with that page:
+  Instrument Serif, Instrument Sans  SIL Open Font License 1.1   licenses/Instrument-Sans-OFL.txt
+  Inter Display                      SIL Open Font License 1.1   licenses/Inter.txt
+
+Notes
+- The .woff files are subsets of the original fonts (only the characters needed for English and Dutch), made to keep pages light. The OFL allows modified copies; the Reserved Font Name rule means a modified copy may not keep the original name when distributed as a font on its own. They are used here only as web fonts on this site.
+- licenses/IBM-Plex-OFL.txt is the licence text from the IBM Plex family (copyright IBM Corp.). It was taken from the Plex Mono package; Plex Serif is released under the same licence, but I did not have a separate Plex Serif copy to compare.
+- licenses/Inter.txt is the Debian packaging copyright file for Inter. It contains the OFL 1.1 text. If you want the upstream file, download it from https://github.com/rsms/inter.
+- Check the licences yourself before launch; I am not a lawyer.
