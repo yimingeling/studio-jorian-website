@@ -1,4 +1,4 @@
-# Studio Jorian: website draft 2
+# Studio Jorian: website
 
 ## See it
 Unzip, then double-click `index.html`. Nothing needs installing, nothing is loaded from the internet.
@@ -7,11 +7,11 @@ Unzip, then double-click `index.html`. Nothing needs installing, nothing is load
 - `index.html`  Home: two columns of work that drift on their own. Scroll or drag either one; a column holds still while the pointer is over it.
 - `work.html`  All work. Tabs: Oil painting, Watercolor, Mixed media, Album covers. A tab can be linked, e.g. `work.html#Watercolor`.
 - `artwork.html?id=...`  One piece large under a stage light. Album covers get the 3D viewer instead: move the mouse over the cover, or touch and drag, to tilt it (arrow keys work too). Buttons switch between Cover, Vinyl and CD, showing the record or disc half out of the sleeve. Tilt is switched off for visitors who ask their device for reduced motion.
-- `collections.html`  Two panels, kept visibly apart: your own work, and the Archive (your grandfather).
+- `collections.html`  Groups (Paintings, Frames, Design objects, Clothing, Cover art), each a sideways slider, with the Archive of your grandfather as a slim band at the bottom.
 - `archive.html`  Mosaic of the archive, ordered by colour (or in the order you added it). Click a tile for a large view. A switch turns the enhanced photos on and off; the choice is remembered in the visitor's browser only.
 - `journal.html`, `about.html`, `contact.html`
 - `rights.html`  Copyright, AI, watermark and archive statement. Linked in every footer, no popup.
-- `type-test.html`  Font comparison (A, B, C). Delete it, and `fonts/alt/`, before launch.
+- `previews.html`  Private preview of empty sections (`?preview=all`). Delete before launch.
 - `robots.txt`  Asks AI-training crawlers to stay out. Written from memory, not checked against a current crawler list.
 
 ## Theme and fonts
