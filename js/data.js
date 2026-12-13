@@ -12,6 +12,14 @@ window.SITE = {
   year: 2026
 };
 
+/* PHASING. Frames, woodwork and clothing are held back for a later stage.
+   Everything marked `later: true` below (work tabs, collections, commission kinds, and the text between
+   {{later}} and {{/later}} in the About story) stays hidden while this is false.
+   To phase them in: set later to true (or phase in one at a time by removing `later: true` from its entries). */
+window.PHASE = { later: false };
+/* Prices of original works: false hides them on the site (the prices stay in the spreadsheet). Poster prices are not affected. */
+window.SHOW_PRICES = false;
+
 /* Tabs on the Work page, in this order. `value` must match the `medium` of a work.
    color = the medium's accent colour, text = readable text colour on top of it. */
 window.MEDIA_TABS = [
@@ -20,11 +28,11 @@ window.MEDIA_TABS = [
   { label: "Mixed media",  value: "Mixed media",  color: "#d7a716", text: "#1b1f22" },
   { label: "Album covers", value: "Album cover", color: "#c22d24", text: "#ffffff" },
   /* The tabs below stay hidden until the first work with that medium is added to WORKS. */
-  { label: "Frames",         value: "Frame",         color: "#14213d", text: "#ffffff" },
-  { label: "Woodwork",       value: "Woodwork",      color: "#b8783f", text: "#1b1f22" },
+  { label: "Frames",         value: "Frame",         color: "#14213d", text: "#ffffff", later: true },
+  { label: "Woodwork",       value: "Woodwork",      color: "#b8783f", text: "#1b1f22", later: true },
   { label: "Design objects", value: "Design object", color: "#3d1f6d", text: "#ffffff" },
   { label: "Sculpture",      value: "Sculpture",     color: "#b9bfc6", text: "#1b1f22" },
-  { label: "Clothing",       value: "Clothing",      color: "#3b6c94", text: "#ffffff" },
+  { label: "Clothing",       value: "Clothing",      color: "#3b6c94", text: "#ffffff", later: true },
   { label: "Prints",         value: "Print",         color: "#9ea6c8", text: "#1b1f22" }
 ];
 
@@ -46,8 +54,12 @@ window.MEDIA_TABS = [
    price       optional text, for example "EUR 1,200". Leave "" and no price is shown (nothing is promised).
    status      optional: "available", "sold" or "not for sale". Leave "" to show nothing.
    print       true = the label says the work is also available as a print (ask by e-mail)
+   stage       optional: "in progress" marks a work in progress (badge in the grid, "Work in progress" on its page, no print line, filter on the Work page).
+               Leave empty for a finished work. Use `details` with captions for process photos, e.g. "Underpainting, November".
+   updated     optional text for a work in progress, e.g. "28 November 2026".
    framed      optional. true = "Comes framed." Or write the frame, e.g. "Framed in oak, made by me". Shown on the work page
    materials   optional text, for example "Oak, linseed oil"
+   home        optional. false keeps the work out of the Home page rotation (it stays everywhere else).
    featured    optional number. If any work has one, Home shows only those works, lowest number first.
    For objects with several views (a chair from the front, side and back), use `details` (see above):
    the first photo is `image`, the others are `details`. */
@@ -68,20 +80,23 @@ window.WORKS = [
     id: "gold-leaf",
     title: "Untitled (gold leaf)",
     medium: "Mixed media",
-    thumb: "img/gold-leaf-thumb.jpg", image: "img/gold-leaf.jpg", w: 609, h: 800,
-    hue: 16, sat: 0.83, lum: 0.41, color: "#d05b1f",
+    thumb: "img/gold-leaf-thumb.jpg", image: "img/gold-leaf.jpg", w: 629, h: 800,
+    hue: 16, sat: 0.71, lum: 0.37, color: "#cf5a1f",
     print: true, size: "", year: "", description: "",
     details: [
-      { image: "img/gold-leaf-d1.jpg", thumb: "img/gold-leaf-d1-thumb.jpg", caption: "Detail: the thin yellow sunburst at the centre." }
+      { image: "img/gold-leaf-d1.jpg", thumb: "img/gold-leaf-d1-thumb.jpg", caption: "Detail: the gold-leaf frames around the yellow sunburst." },
+      { image: "img/gold-leaf-d2.jpg", thumb: "img/gold-leaf-d2-thumb.jpg", caption: "Detail: a small square of gold foil on red." },
+      { image: "img/gold-leaf-d3.jpg", thumb: "img/gold-leaf-d3-thumb.jpg", caption: "The work in its custom wood frame, leaning against a wall next to a lamp." },
+      { image: "img/gold-leaf-d4.jpg", thumb: "img/gold-leaf-d4-thumb.jpg", caption: "The old painting this work is made from." }
     ],
-    alt: "Abstract composition of orange, red and yellow blocks outlined in gold leaf, with a thin yellow sunburst at the centre."
+    alt: "Abstract composition of orange, red and yellow blocks outlined in gold leaf, with a thin yellow sunburst at the centre, in a black wooden frame."
   },
   {
     id: "leaves",
     title: "Untitled (leaves)",
     medium: "Watercolor",
-    thumb: "img/leaves-thumb.jpg", image: "img/leaves.jpg", w: 561, h: 800,
-    hue: 32, sat: 0.18, lum: 0.54, color: "#a28075",
+    thumb: "img/leaves-thumb.jpg", image: "img/leaves.jpg", w: 547, h: 800, zoom: true,
+    hue: 133, sat: 0.18, lum: 0.58, color: "#7f7e72",
     print: true, size: "", year: "", description: "Watercolor on special paper.",
     alt: "Pale pink paper covered in overlapping green-grey leaves, with a patch of red paint and small blue berries at the centre."
   },
@@ -89,13 +104,13 @@ window.WORKS = [
     id: "town-arch",
     title: "Untitled (town and river)",
     medium: "Oil painting",
-    thumb: "img/town-arch-thumb.jpg", image: "img/town-arch.jpg", w: 800, h: 560,
-    hue: 172, sat: 0.31, lum: 0.56, color: "#7b9391",
+    thumb: "img/town-arch-thumb.jpg", image: "img/town-arch.jpg", w: 800, h: 556, zoom: true,
+    hue: 68, sat: 0.28, lum: 0.53, color: "#817662",
     print: true, size: "", year: "", description: "",
     alt: "River valley town seen past a stone arch and a yellow building, under a swirling blue and white sky."
   },
   {
-    id: "trees-red-house",
+    id: "trees-red-house", home: false,
     title: "Untitled (trees and red house)",
     medium: "Mixed media",
     thumb: "img/trees-red-house-thumb.jpg", image: "img/trees-red-house.jpg", w: 800, h: 522,
@@ -107,13 +122,13 @@ window.WORKS = [
     id: "yellow-hills",
     title: "Untitled (yellow hills)",
     medium: "Oil painting",
-    thumb: "img/yellow-hills-thumb.jpg", image: "img/yellow-hills.jpg", w: 800, h: 603,
-    hue: 54, sat: 0.47, lum: 0.4, color: "#8e7d41",
+    thumb: "img/yellow-hills-thumb.jpg", image: "img/yellow-hills.jpg", w: 800, h: 599, zoom: true,
+    hue: 49, sat: 0.49, lum: 0.47, color: "#ad9348",
     print: true, size: "", year: "", description: "",
     alt: "Night scene of golden hills with red undersides above a dark blue sea, under a starry sky with white dots."
   },
   {
-    id: "shooting-star",
+    id: "shooting-star", home: false,
     title: "Untitled (shooting star)",
     medium: "Watercolor",
     thumb: "img/shooting-star-thumb.jpg", image: "img/shooting-star.jpg", w: 775, h: 800,
@@ -125,8 +140,8 @@ window.WORKS = [
     id: "windmill-island",
     title: "Untitled (windmill island)",
     medium: "Oil painting",
-    thumb: "img/windmill-island-thumb.jpg", image: "img/windmill-island.jpg", w: 583, h: 800,
-    hue: 121, sat: 0.22, lum: 0.64, color: "#8e998d",
+    thumb: "img/windmill-island-thumb.jpg", image: "img/windmill-island.jpg", w: 592, h: 800, zoom: true,
+    hue: 42, sat: 0.27, lum: 0.61, color: "#af9b75",
     print: true, size: "", year: "", description: "",
     alt: "A small green island with a white windmill and a red tower among floating islands in a sea of white swirls, under towering yellow and white clouds."
   },
@@ -134,8 +149,8 @@ window.WORKS = [
     id: "arch-pool",
     title: "Untitled (arch and reflecting pool)",
     medium: "Oil painting",
-    thumb: "img/arch-pool-thumb.jpg", image: "img/arch-pool.jpg", w: 558, h: 800,
-    hue: 54, sat: 0.38, lum: 0.41, color: "#80755b",
+    thumb: "img/arch-pool-thumb.jpg", image: "img/arch-pool.jpg", w: 560, h: 800, zoom: true,
+    hue: 42, sat: 0.39, lum: 0.41, color: "#847354",
     print: true, size: "", year: "", description: "",
     alt: "A white and gold pavilion inside a dark blue hall, reflected in a green pool, with two pale figures in alcoves and coloured ribbons falling."
   },
@@ -143,8 +158,8 @@ window.WORKS = [
     id: "gold-star",
     title: "Untitled (gold star)",
     medium: "Oil painting",
-    thumb: "img/gold-star-thumb.jpg", image: "img/gold-star.jpg", w: 655, h: 800,
-    hue: 33, sat: 0.23, lum: 0.3, color: "#7d6949",
+    thumb: "img/gold-star-thumb.jpg", image: "img/gold-star.jpg", w: 628, h: 800, zoom: true,
+    hue: 28, sat: 0.32, lum: 0.18, color: "#604b2e",
     print: true, size: "", year: "", description: "",
     alt: "An eight-pointed star outlined in gold leaf on black, among gold dots in a dark night sky above a brown landscape."
   },
@@ -161,8 +176,8 @@ window.WORKS = [
     id: "terrace",
     title: "Untitled (terrace)",
     medium: "Oil painting",
-    thumb: "img/terrace-thumb.jpg", image: "img/terrace.jpg", w: 800, h: 537,
-    hue: 66, sat: 0.37, lum: 0.55, color: "#9b9368",
+    thumb: "img/terrace-thumb.jpg", image: "img/terrace.jpg", w: 800, h: 556, zoom: true,
+    hue: 60, sat: 0.4, lum: 0.51, color: "#9a8b4c",
     print: true, size: "", year: "", description: "",
     alt: "A sunlit terrace with a yellow clock-tower building, a green trellis and a white balustrade, overlooking a town and the sea, with a blue storm cloud on the right."
   },
@@ -170,8 +185,8 @@ window.WORKS = [
     id: "orange-leaves",
     title: "Untitled (orange leaves)",
     medium: "Watercolor",
-    thumb: "img/orange-leaves-thumb.jpg", image: "img/orange-leaves.jpg", w: 506, h: 800,
-    hue: 32, sat: 0.53, lum: 0.55, color: "#b17c3c",
+    thumb: "img/orange-leaves-thumb.jpg", image: "img/orange-leaves.jpg", w: 555, h: 800, zoom: true,
+    hue: 35, sat: 0.57, lum: 0.65, color: "#d59439",
     print: true, size: "", year: "", description: "",
     alt: "Orange pressed leaves on white paper arranged around the face of a small furry animal with round dark eyes and long ears."
   },
@@ -199,35 +214,32 @@ window.WORKS = [
 
 /* The archive: your grandfather's work. Empty for now.
    Each item in `items` has the fields of a work above, plus optional
-     thumbEnhanced, imageEnhanced   the enhanced versions (prepare_images.py --enhance makes them)
    Tip: see README for how to add a batch of photos in one go. */
 window.ARCHIVE = {
   maker: "Bart van der Hart",   
   note: "He worked under the name Albertus. Many of the originals no longer exist or are not all in my possession, so art prints are available of his work.",    // optional text about him or the collection
   prints: true,   // true = each photo has an "Ask about an art print" link
-  enhanceDefault: true,   // true = visitors first see the enhanced photos; they can switch it off
-  enhanceNote: "Some photos of the originals have been enhanced for lighting and sharpness. Turn this off to see the photos as they were taken.",
   items: [
-    {"id": "bvdh-0006", "thumb": "img/bvdh-0006-thumb.jpg", "image": "img/bvdh-0006.jpg", "w": 600, "h": 416, "hue": 23, "sat": 0.44, "lum": 0.33, "color": "#6d4e39", "thumbEnhanced": "img/bvdh-0006-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0006-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0009", "thumb": "img/bvdh-0009-thumb.jpg", "image": "img/bvdh-0009.jpg", "w": 600, "h": 413, "hue": 197, "sat": 0.44, "lum": 0.41, "color": "#497181", "thumbEnhanced": "img/bvdh-0009-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0009-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0025", "thumb": "img/bvdh-0025-thumb.jpg", "image": "img/bvdh-0025.jpg", "w": 600, "h": 396, "hue": 30, "sat": 0.3, "lum": 0.43, "color": "#807062", "thumbEnhanced": "img/bvdh-0025-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0025-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0040", "thumb": "img/bvdh-0040-thumb.jpg", "image": "img/bvdh-0040.jpg", "w": 431, "h": 600, "hue": 16, "sat": 0.98, "lum": 0.37, "color": "#df4004", "thumbEnhanced": "img/bvdh-0040-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0040-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0051", "thumb": "img/bvdh-0051-thumb.jpg", "image": "img/bvdh-0051.jpg", "w": 600, "h": 437, "hue": 42, "sat": 0.64, "lum": 0.44, "color": "#ae852f", "thumbEnhanced": "img/bvdh-0051-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0051-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0047", "thumb": "img/bvdh-0047-thumb.jpg", "image": "img/bvdh-0047.jpg", "w": 600, "h": 385, "hue": 46, "sat": 0.4, "lum": 0.45, "color": "#917942", "thumbEnhanced": "img/bvdh-0047-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0047-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0061", "thumb": "img/bvdh-0061-thumb.jpg", "image": "img/bvdh-0061.jpg", "w": 600, "h": 436, "hue": 26, "sat": 0.51, "lum": 0.45, "color": "#905f3a", "thumbEnhanced": "img/bvdh-0061-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0061-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0070", "thumb": "img/bvdh-0070-thumb.jpg", "image": "img/bvdh-0070.jpg", "w": 600, "h": 371, "hue": 19, "sat": 0.44, "lum": 0.39, "color": "#8e6244", "thumbEnhanced": "img/bvdh-0070-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0070-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0106", "thumb": "img/bvdh-0106-thumb.jpg", "image": "img/bvdh-0106.jpg", "w": 600, "h": 478, "hue": 42, "sat": 0.26, "lum": 0.36, "color": "#be9138", "thumbEnhanced": "img/bvdh-0106-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0106-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0101", "thumb": "img/bvdh-0101-thumb.jpg", "image": "img/bvdh-0101.jpg", "w": 600, "h": 361, "hue": 28, "sat": 0.46, "lum": 0.51, "color": "#ab7b54", "thumbEnhanced": "img/bvdh-0101-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0101-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0121", "thumb": "img/bvdh-0121-thumb.jpg", "image": "img/bvdh-0121.jpg", "w": 600, "h": 397, "hue": 26, "sat": 0.56, "lum": 0.43, "color": "#a66a3a", "thumbEnhanced": "img/bvdh-0121-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0121-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0120", "thumb": "img/bvdh-0120-thumb.jpg", "image": "img/bvdh-0120.jpg", "w": 411, "h": 600, "hue": 229, "sat": 0.41, "lum": 0.46, "color": "#79767b", "thumbEnhanced": "img/bvdh-0120-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0120-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0126", "thumb": "img/bvdh-0126-thumb.jpg", "image": "img/bvdh-0126.jpg", "w": 493, "h": 600, "hue": 196, "sat": 0.22, "lum": 0.66, "color": "#55889f", "thumbEnhanced": "img/bvdh-0126-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0126-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0160", "thumb": "img/bvdh-0160-thumb.jpg", "image": "img/bvdh-0160.jpg", "w": 450, "h": 600, "hue": 4, "sat": 0.34, "lum": 0.52, "color": "#a95551", "thumbEnhanced": "img/bvdh-0160-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0160-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0165", "thumb": "img/bvdh-0165-thumb.jpg", "image": "img/bvdh-0165.jpg", "w": 418, "h": 600, "hue": 36, "sat": 0.8, "lum": 0.48, "color": "#b37b23", "thumbEnhanced": "img/bvdh-0165-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0165-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0185", "thumb": "img/bvdh-0185-thumb.jpg", "image": "img/bvdh-0185.jpg", "w": 411, "h": 600, "hue": 39, "sat": 0.55, "lum": 0.48, "color": "#a07834", "thumbEnhanced": "img/bvdh-0185-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0185-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0199", "thumb": "img/bvdh-0199-thumb.jpg", "image": "img/bvdh-0199.jpg", "w": 421, "h": 600, "hue": 16, "sat": 0.71, "lum": 0.52, "color": "#e26c3b", "thumbEnhanced": "img/bvdh-0199-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0199-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0240", "thumb": "img/bvdh-0240-thumb.jpg", "image": "img/bvdh-0240.jpg", "w": 418, "h": 600, "hue": 246, "sat": 0.29, "lum": 0.49, "color": "#746677", "thumbEnhanced": "img/bvdh-0240-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0240-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0278", "thumb": "img/bvdh-0278-thumb.jpg", "image": "img/bvdh-0278.jpg", "w": 426, "h": 600, "hue": 18, "sat": 0.57, "lum": 0.52, "color": "#bf6241", "thumbEnhanced": "img/bvdh-0278-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0278-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""},
-    {"id": "bvdh-0265", "thumb": "img/bvdh-0265-thumb.jpg", "image": "img/bvdh-0265.jpg", "w": 416, "h": 600, "hue": 140, "sat": 0.55, "lum": 0.42, "color": "#7d7854", "thumbEnhanced": "img/bvdh-0265-enhanced-thumb.jpg", "imageEnhanced": "img/bvdh-0265-enhanced.jpg", "alt": "Painting by Bart van der Hart", "title": ""}
+    {"id": "bvdh-0006", "thumb": "img/bvdh-0006-thumb.jpg", "image": "img/bvdh-0006.jpg", "w": 600, "h": 416, "hue": 23, "sat": 0.44, "lum": 0.33, "color": "#6d4e39", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0009", "thumb": "img/bvdh-0009-thumb.jpg", "image": "img/bvdh-0009.jpg", "w": 600, "h": 413, "hue": 197, "sat": 0.44, "lum": 0.41, "color": "#497181", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0025", "thumb": "img/bvdh-0025-thumb.jpg", "image": "img/bvdh-0025.jpg", "w": 600, "h": 396, "hue": 30, "sat": 0.3, "lum": 0.43, "color": "#807062", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0040", "thumb": "img/bvdh-0040-thumb.jpg", "image": "img/bvdh-0040.jpg", "w": 431, "h": 600, "hue": 16, "sat": 0.98, "lum": 0.37, "color": "#df4004", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0051", "thumb": "img/bvdh-0051-thumb.jpg", "image": "img/bvdh-0051.jpg", "w": 600, "h": 437, "hue": 42, "sat": 0.64, "lum": 0.44, "color": "#ae852f", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0047", "thumb": "img/bvdh-0047-thumb.jpg", "image": "img/bvdh-0047.jpg", "w": 600, "h": 385, "hue": 46, "sat": 0.4, "lum": 0.45, "color": "#917942", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0061", "thumb": "img/bvdh-0061-thumb.jpg", "image": "img/bvdh-0061.jpg", "w": 600, "h": 436, "hue": 26, "sat": 0.51, "lum": 0.45, "color": "#905f3a", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0070", "thumb": "img/bvdh-0070-thumb.jpg", "image": "img/bvdh-0070.jpg", "w": 600, "h": 371, "hue": 19, "sat": 0.44, "lum": 0.39, "color": "#8e6244", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0106", "thumb": "img/bvdh-0106-thumb.jpg", "image": "img/bvdh-0106.jpg", "w": 600, "h": 478, "hue": 42, "sat": 0.26, "lum": 0.36, "color": "#be9138", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0101", "thumb": "img/bvdh-0101-thumb.jpg", "image": "img/bvdh-0101.jpg", "w": 600, "h": 361, "hue": 28, "sat": 0.46, "lum": 0.51, "color": "#ab7b54", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0121", "thumb": "img/bvdh-0121-thumb.jpg", "image": "img/bvdh-0121.jpg", "w": 600, "h": 397, "hue": 26, "sat": 0.56, "lum": 0.43, "color": "#a66a3a", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0120", "thumb": "img/bvdh-0120-thumb.jpg", "image": "img/bvdh-0120.jpg", "w": 411, "h": 600, "hue": 229, "sat": 0.41, "lum": 0.46, "color": "#79767b", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0126", "thumb": "img/bvdh-0126-thumb.jpg", "image": "img/bvdh-0126.jpg", "w": 493, "h": 600, "hue": 196, "sat": 0.22, "lum": 0.66, "color": "#55889f", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0160", "thumb": "img/bvdh-0160-thumb.jpg", "image": "img/bvdh-0160.jpg", "w": 450, "h": 600, "hue": 4, "sat": 0.34, "lum": 0.52, "color": "#a95551", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0165", "thumb": "img/bvdh-0165-thumb.jpg", "image": "img/bvdh-0165.jpg", "w": 418, "h": 600, "hue": 36, "sat": 0.8, "lum": 0.48, "color": "#b37b23", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0185", "thumb": "img/bvdh-0185-thumb.jpg", "image": "img/bvdh-0185.jpg", "w": 411, "h": 600, "hue": 39, "sat": 0.55, "lum": 0.48, "color": "#a07834", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0199", "thumb": "img/bvdh-0199-thumb.jpg", "image": "img/bvdh-0199.jpg", "w": 421, "h": 600, "hue": 16, "sat": 0.71, "lum": 0.52, "color": "#e26c3b", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0240", "thumb": "img/bvdh-0240-thumb.jpg", "image": "img/bvdh-0240.jpg", "w": 418, "h": 600, "hue": 246, "sat": 0.29, "lum": 0.49, "color": "#746677", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0278", "thumb": "img/bvdh-0278-thumb.jpg", "image": "img/bvdh-0278.jpg", "w": 426, "h": 600, "hue": 18, "sat": 0.57, "lum": 0.52, "color": "#bf6241", "alt": "Painting by Bart van der Hart", "title": ""},
+    {"id": "bvdh-0265", "thumb": "img/bvdh-0265-thumb.jpg", "image": "img/bvdh-0265.jpg", "w": 416, "h": 600, "hue": 140, "sat": 0.55, "lum": 0.42, "color": "#7d7854", "alt": "Painting by Bart van der Hart", "title": ""}
   ]
 };
 
@@ -241,33 +253,50 @@ window.POSTS = [];
    TODO for you: terms (deposit, turnaround, shipping) are not written anywhere on the site yet. Add them to `terms` when decided. */
 window.COLLECTIONS = [
   { title: "Paintings", size: "l", media: ["Oil painting", "Watercolor", "Mixed media"], hash: "Paintings", link: "See all paintings",
-    text: "Oil paintings, watercolors and mixed media." },
-  { title: "Frames", size: "m", media: ["Frame"], hash: "Frame",
+    text: "" },
+  { title: "Frames", later: true, size: "m", media: ["Frame"], hash: "Frame",
     text: "Frames made by hand.", empty: "Frames made by hand, to fit a particular painting. Being prepared." },
   { title: "Design objects", size: "m", media: ["Design object", "Woodwork", "Sculpture"], hash: "Design object",
-    text: "One-off objects in wood, paper and metal.", empty: "One-off objects in wood, paper and metal. The first ones are being finished." },
-  { title: "Clothing", size: "m", media: ["Clothing"], hash: "Clothing",
+    text: "", empty: "" },
+  { title: "Clothing", later: true, size: "m", media: ["Clothing"], hash: "Clothing",
     text: "Small runs.", empty: "Small runs, made in limited numbers. Being prepared." },
   { title: "Cover art", size: "m", media: ["Album cover"], hash: "Album cover",
-    text: "Artwork for albums and singles, made together with the artist." }
+    text: "" }
 ];
 
+/* Poster prices. Source: "Studio Jorian - Art print pricing.xlsx" (Print prices and Shipping sheets), 2 December 2026.
+   Prices include 21% btw. If you choose the KOR, the "includes btw" text must change. */
+window.PRINTS = {
+  currency: "\u20AC",
+  vatText: "Prices include VAT (btw).",
+  material: "Glossy poster print.",
+  layout: "Each poster has a border in a colour chosen for the work, with the title, year, size and my signature on it. The sizes are the size of the whole sheet, including the border, so the artwork itself is a little smaller.",
+  examples: [
+    { title: "Turin and Po river", work: "town-arch", thumb: "img/poster-turin-thumb.jpg", image: "img/poster-turin.jpg", w: 800, h: 560, alt: "Poster of a painting of the Po river in Turin, with a mountain view, set in a dark brown border with the title along the top." },
+    { title: "The Law of Silver", work: "pillar-sea", thumb: "img/poster-law-of-silver-thumb.jpg", image: "img/poster-law-of-silver.jpg", w: 571, h: 800, alt: "Poster of a painting of a pale pillar in a turquoise sea under a blue sky, set in a blue-grey border with the title along the top." },
+    { title: "The Yellow Morning", work: "yellow-room", thumb: "img/poster-yellow-morning-thumb.jpg", image: "img/poster-yellow-morning.jpg", w: 571, h: 800, alt: "Poster of a painting of a person at a table in a yellow room, set in a sand-coloured border with the title along the top." }
+  ],
+  sizes: [
+    { size: "30 \u00D7 40 cm", price: "27.95" },
+    { size: "40 \u00D7 50 cm", price: "31.95" },
+    { size: "50 \u00D7 70 cm", price: "39.95" },
+    { size: "70 \u00D7 100 cm", price: "74.95" }
+  ],
+  shipping: { fee: "7.95", text: "It is one fixed fee however many posters you order. Posters are sent rolled in a square tube. Delivery to the Wadden Islands may carry a surcharge; I will tell you the amount before you pay. For delivery outside the Netherlands I will send you a quote." },
+  ordering: "To order, write to me by email or on Instagram with the work, the size and your delivery address. The shipping fee is shown before you pay."
+};
+
 window.COMMISSIONS = {
-  intro: "Most commissions are accepted. Choose what you have in mind, then write to me. A rough idea is enough.",
+  intro: "",
   kinds: [
-    { title: "A painting", status: "open", text: "Oil, watercolor or mixed media. A new subject, a place you know, or a variation on a painting you have seen here.", examples: ["night-cabin", "terrace", "leaves"] },
-    { title: "Cover art", status: "open", text: "Artwork for an album or single, made to work as a square cover and at thumbnail size.", examples: ["poppy-weave", "synth-dusk"] },
-    { title: "A frame", status: "open", text: "A frame made for a particular painting.", examples: [] },
-    { title: "Design objects", status: "soon", text: "One-off objects. Tell me what it should do and where it will live.", examples: [] },
-    { title: "Woodwork and sculpture", status: "soon", text: "Ask if you have something in mind.", examples: [] },
-    { title: "Clothing", status: "soon", text: "In small runs.", examples: [] }
+    { title: "A painting", status: "open", text: "", examples: ["night-cabin", "terrace", "leaves"] },
+    { title: "Cover art", status: "open", text: "", examples: ["poppy-weave", "synth-dusk"] },
+    { title: "A frame", later: true, status: "open", text: "A frame made for a particular painting.", examples: [] },
+    { title: "Design objects", status: "soon", text: "", examples: [] },
+    { title: "Woodwork and sculpture", later: true, status: "soon", text: "Ask if you have something in mind.", examples: [] },
+    { title: "Clothing", later: true, status: "soon", text: "In small runs.", examples: [] }
   ],
-  bring: [
-    "A sketch, even a rough one. A drawing on paper is fine, photographed with your phone.",
-    "Pictures, colours, places or objects that show the feeling you are after.",
-    "A size, and where it will hang or stand.",
-    "A budget, if you have one in mind."
-  ],
+  bring: [],
   template: [
     "Hello,",
     "",
@@ -280,14 +309,8 @@ window.COMMISSIONS = {
     "",
     "(Please attach any sketches, photos or references to this email.)"
   ],
-  steps: [
-    "You write to me with what you want. Sketches or ideas you roughed out yourself are welcome, and make it easier for me to see what you mean.",
-    "I reply with questions and, where it helps, a first idea.",
-    "We agree on what will be made, the price and the time in writing.",
-    "I make it and send you photos along the way.",
-    "It is delivered."
-  ],
-  terms: "Commissioned work is made to your specification. For that reason the 14-day right of withdrawal does not apply to commissions, and they are not refundable.\n\nShipping costs depend on the size of the object and where it is sent. A price list is being prepared; until then, ask and I will quote the shipping with the price."
+  steps: [],
+  terms: "A commission is made to your specification, so the 14-day right to cancel that applies to ready-made work does not apply to it. You cannot return a commission because you changed your mind.\n\nShipping costs depend on the size of the object and where it is sent. A price list is being prepared; until then, ask and I will quote the shipping with the price."
 };
 
 /* About page. TODO: write your story here. Blank line = new paragraph. Leave "" to show nothing. */
@@ -300,7 +323,7 @@ My grandfather made abstract acrylic paintings, impressionist works and wood-pan
 
 As I grew older I stayed interested in painting, but my interests expanded to other art media, and I went to the HKU to study audio design. I liked combining different arts. This programme turned out not to suit me, though, and after a little more than a year I stopped. I wanted to pick up where I had started, and started painting again at the same time. What brought me back to painting was the wish to be closer to my grandparents and, in doing so, to come more to myself: to discover who I am and what is important to me. Today I combine this by also making album covers in collaboration.
 
-I work with different media: watercolor and oil paint, and mixed media, for which I also make the frames myself. I am expanding into wooden decorative objects and dynamic artworks. Materials that interest me include Lokta and mulberry paper, on which I make watercolor paintings. I also use these in decorative objects, where I bring paper and wood together in an Eastern way, with my own twist, such as my tsuitate, a room divider. For dynamic art I am interested in combining stone and metal such as Nitinol, a shape-memory alloy, with which I combine science and art. I believe in reworking existing art into something new. These can be partly decayed old artworks or things I find in a thrift store. I like bringing elements of art from different disciplines together so that it becomes more.
+I work with different media: watercolor and oil paint, and mixed media.{{later}} I also make the frames for them myself.{{/later}} I am expanding into wooden decorative objects and dynamic artworks. Materials that interest me include Lokta and mulberry paper, on which I make watercolor paintings. I also use these in decorative objects, where I bring paper and wood together in an Eastern way, with my own twist, such as my tsuitate, a room divider. For dynamic art I am interested in combining stone and metal such as Nitinol, a shape-memory alloy, with which I combine science and art. I believe in reworking existing art into something new. These can be partly decayed old artworks or things I find in a thrift store. I like bringing elements of art from different disciplines together so that it becomes more.
 
 My work often takes a very long time to make, sometimes years, because I rework pieces. Certain concepts or memories are usually central to my work. I work in my studio on Terschelling and at home in Utrecht.
 
@@ -308,7 +331,7 @@ I bring all of this together under one studio because I am still putting myself 
 
 Jorian is my middle name. It combines the names of my other grandfather, my other grandmother and my great-grandmother (not the grandparents mentioned above). It is a composition, and it reflects my art, in which I make something new out of old things.
 
-Here you can find individual objects and short series of artworks, and request commissions, to find design objects that suit you. Many things I make are 1/1, but if you want something specific that no longer exists I can offer a new 1/1. In addition, special art prints are available of many 2D works.`,
+Here you can find individual works and short series of artworks, and request commissions. You can also find design objects that suit you. Many things I make are 1/1, but if you want something specific that no longer exists I can offer a new 1/1. In addition, special art prints are available of many 2D works.`,
   portrait: "img/portrait.jpg",   // path to a photo of you or your studio, e.g. "img/me.jpg"
   portraitAlt: "The maker seen from behind, sitting on a rock and looking out over a mountain valley.",
   portraitCaption: ""

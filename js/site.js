@@ -12,10 +12,23 @@
       if (c) for (var k in c) if (c[k] !== "" && c[k] != null) w[k] = c[k];
     });
   }
+  /* Works added through the spreadsheet (tools/import_content.py) are listed newest first, before the built-in ones. */
+  (C.newWorks || []).slice().reverse().forEach(function (w) { WORKS.unshift(w); });
   applyContent(WORKS, C.works);
   applyContent(ARCH.items, C.archive);
   /* ?preview=all (or =objects) adds clearly labelled stand-ins so pages that are still empty can be judged. */
   var PREVIEW = /[?&]preview=(all|objects)\b/.test(location.search), PREVIEW_ALL = /[?&]preview=all\b/.test(location.search);
+  /* Phasing: things marked `later: true` in data.js stay hidden until window.PHASE.later is true (the preview shows them). */
+  var LATER_ON = !!(window.PHASE && window.PHASE.later) || PREVIEW;
+  function kept(x) { return LATER_ON || !x.later; }
+  if (!LATER_ON) {
+    var laterMedia = {};
+    TABS.forEach(function (t) { if (t.later) laterMedia[t.value] = true; });
+    TABS = window.MEDIA_TABS = TABS.filter(kept);
+    window.COLLECTIONS = (window.COLLECTIONS || []).filter(kept);
+    if (window.COMMISSIONS && window.COMMISSIONS.kinds) window.COMMISSIONS.kinds = window.COMMISSIONS.kinds.filter(kept);
+    WORKS = window.WORKS = WORKS.filter(function (w) { return !laterMedia[w.medium]; });
+  }
   var ph = function (t, c, w, h) { return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><rect width="100%" height="100%" fill="' + c + '"/><text x="50%" y="50%" fill="#1b1f22" font-family="sans-serif" font-size="' + Math.round(w / 16) + '" text-anchor="middle">' + t + '</text></svg>'); };
   if (PREVIEW) {
     var mk = function (id, title, med, c, w, h, extra) {
@@ -34,7 +47,7 @@
     ]);
     if (PREVIEW_ALL) {
       var tr = WORKS.filter(function (w) { return w.id === "terrace"; })[0];
-      if (tr) { tr.framed = "Framed in oak, made by me (example)"; tr.price = "Price here"; tr.status = "available"; tr.size = "60 x 80 cm (example)"; tr.year = "2026 (example)"; tr.description = "A sample description. It would say what the work shows, what it is made of, and what it means to you."; }
+      if (tr) { tr.stage = "in progress"; tr.updated = "28 November 2026 (example)"; tr.framed = "Framed in oak, made by me (example)"; tr.price = "Price here"; tr.status = "available"; tr.size = "60 x 80 cm (example)"; tr.year = "2026 (example)"; tr.description = "A sample description. It would say what the work shows, what it is made of, and what it means to you."; }
     }
   }
   var reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -86,16 +99,22 @@
     if (S.spotify) social.append(el("a", { href: S.spotify, rel: "noopener", text: "Spotify" }));
     if (S.email) social.append(el("a", { href: "mailto:" + S.email, text: "Email" }));
   }
-  var hasBusiness = ["name", "kvk", "vat", "address", "shipping", "returns", "terms"].some(function (k) { return BUSINESS[k]; });
+  var hasBusiness = ["name", "kvk", "vat", "address", "phone", "payment", "shipping", "returns", "defects", "commissions", "complaints", "terms"].some(function (k) { return BUSINESS[k]; });
   var rights = document.querySelector('.site-footer a[href="rights.html"]');
-  if (rights && (hasBusiness || PREVIEW_ALL)) rights.after(el("a", { href: "info.html", text: "Business details" }));
+  if (rights && (hasBusiness || PREVIEW_ALL)) rights.after(el("a", { href: "info.html", text: "Shipping and returns" }));
+
+  /* ---------- work in progress marker ---------- */
+  function isWip(w) { return /progress/i.test(w.stage || ""); }
+  function wipBadge() { return el("span", { class: "wip-badge", text: "In progress" }); }
 
   /* ---------- work: tabs and grid ---------- */
   function figure(w) {
     var img = el("img", { src: w.thumb, alt: w.alt || w.title, width: w.w, height: w.h, loading: "lazy" });
     var meta = isSample(w) ? "Album cover, sample" : w.medium;
     var cap = el("figcaption", {}, el("span", { class: "cap-title", text: w.title }), el("span", { class: "cap-meta" }, gem(w.medium), document.createTextNode(meta)));
-    return el("figure", { class: "work" }, el("a", { href: workHref(w) }, img, cap));
+    var a = el("a", { href: workHref(w) }, img, cap);
+    if (isWip(w)) a.insertBefore(wipBadge(), img);
+    return el("figure", { class: "work" + (isWip(w) ? " is-wip" : "") }, a);
   }
 
   /* "Paintings" is a combined tab: oil, watercolor and mixed media together. */
@@ -114,14 +133,15 @@
 
   function initWork() {
     var tabsEl = document.getElementById("tabs"), grid = document.getElementById("grid");
-    var tabs = tabList(), buttons = [], current = null;
+    var tabs = tabList(), buttons = [], current = null, stage = "all";
     var hash = decodeURIComponent(location.hash.slice(1));
     if (hash && tabs.some(function (t) { return t.value === hash; })) current = hash;
 
     function show() {
       grid.textContent = "";
       grid.className = "grid" + (current === "Album cover" ? " covers" : "");
-      var list = WORKS.filter(function (w) { return current === null ? !isSample(w) : inTab(w, current); });
+      var list = WORKS.filter(function (w) { return current === null ? !isSample(w) : inTab(w, current); })
+        .filter(function (w) { return stage === "all" || (stage === "wip") === isWip(w); });
       if (!list.length) grid.append(el("p", { class: "empty", text: "Nothing here yet." }));
       list.forEach(function (w) { grid.append(figure(w)); });
       buttons.forEach(function (b) { b.el.setAttribute("aria-pressed", String(b.value === current)); });
@@ -137,6 +157,15 @@
       buttons.push({ el: b, value: t.value });
       tabsEl.append(el("li", {}, b));
     });
+    if (WORKS.some(function (w) { return isWip(w) && !isSample(w); })) {
+      var bar = el("div", { class: "stagebar", role: "group", "aria-label": "Show" }), sb = [];
+      [["all", "All"], ["done", "Finished"], ["wip", "In progress"]].forEach(function (o) {
+        var b = el("button", { type: "button", text: o[1], "aria-pressed": String(o[0] === "all") });
+        b.addEventListener("click", function () { stage = o[0]; sb.forEach(function (x) { x[1].setAttribute("aria-pressed", String(x[0] === stage)); }); show(); });
+        sb.push([o[0], b]); bar.append(b);
+      });
+      tabsEl.parentNode.insertBefore(bar, tabsEl.nextSibling);
+    }
     show();
   }
 
@@ -153,14 +182,106 @@
     }
     var w = WORKS[i];
     var group = WORKS.filter(function (x) { return !!x.cover === !!w.cover && (!isSample(x) || isSample(w)); });
-    var gi = group.indexOf(w), prev = group[(gi - 1 + group.length) % group.length], next = group[(gi + 1) % group.length];
-    document.title = w.title + " | " + S.name;
+    var start = group.indexOf(w), current = -1;
+    var head = document.querySelector(".site-header");
+    root.classList.add("gallery");
 
-    var stage = w.cover ? coverStage(w) : paintingStage(w);
+    /* left: a reel of pictures that snaps one work at a time. right: one card that stays put while its text changes. */
+    var details = el("div", { class: "details" });
+    var reel = el("div", { class: "reel", tabindex: "0", role: "region", "aria-label": "Works. Swipe or scroll up and down to move between them." });
+    function makeSlide(x, copy) {
+      var stage = x.cover ? coverStage(x) : paintingStage(x, details);
+      var slide = el("section", { class: "slide", "data-id": x.id, "aria-label": x.title }, stage);
+      if (copy) { slide.setAttribute("aria-hidden", "true"); slide.setAttribute("inert", ""); }
+      return slide;
+    }
+    var slides = group.map(function (x) { return makeSlide(x, false); });
+    /* it loops: a copy of the last work sits above the first, and a copy of the first below the last.
+       Landing on a copy jumps (unseen) to the real one, so scrolling up from 1 reaches the last, and the other way round. */
+    var loop = group.length > 1;
+    var all = slides.slice();
+    if (loop) {
+      all.unshift(makeSlide(group[group.length - 1], true));
+      all.push(makeSlide(group[0], true));
+    }
+    all.forEach(function (s) { reel.append(s); });
+    var lead = loop ? 1 : 0;
+    var card = el("aside", { class: "label", "aria-label": "About this work" });
+    var counter = el("span", { class: "counter" });
+    var pager = el("nav", { class: "pager", "aria-label": "More work" }, el("a", { href: "#", text: "All work" }), counter);
+    details.append(card, pager);
+    root.append(reel, details);
+
+    function size() {
+      root.style.setProperty("--head-h", (head ? head.offsetHeight : 72) + "px");
+      root.style.setProperty("--slide-h", reel.clientHeight + "px");
+    }
+    function goTo(n, instant) {
+      n = Math.max(-lead, Math.min(group.length - 1 + lead, n));
+      reel.scrollTo({ top: all[n + lead].offsetTop, behavior: instant || reduce ? "auto" : "smooth" });
+    }
+    function unwrap() {
+      if (!loop) return;
+      var k = Math.round(reel.scrollTop / reel.clientHeight);
+      if (k === 0) reel.scrollTo({ top: all[group.length].offsetTop, behavior: "auto" });
+      else if (k === all.length - 1) reel.scrollTo({ top: all[1].offsetTop, behavior: "auto" });
+    }
+    var restTimer = null, pending = null;
+    reel.addEventListener("scroll", function () { clearTimeout(restTimer); restTimer = setTimeout(function () { pending = null; unwrap(); }, 150); }, { passive: true });
+    /* keys: one work per press, and quick repeated presses keep adding up instead of being lost while it glides */
+    reel.addEventListener("keydown", function (e) {
+      var step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, " ": e.shiftKey ? -1 : 1 }[e.key];
+      if (!step || e.altKey || e.ctrlKey || e.metaKey) return;
+      e.preventDefault();
+      pending = (pending === null ? current : pending) + step;
+      goTo(pending);
+    });
+    function setActive(n) {
+      if (n === current) return;
+      current = n;
+      var x = group[n];
+      document.title = x.title + " | " + S.name;
+      try { history.replaceState(null, "", workHref(x)); } catch (err) { /* some browsers refuse on file:// */ }
+      var fresh = buildCard(x);
+      card.replaceChildren.apply(card, Array.prototype.slice.call(fresh.childNodes));
+      card.setAttribute("data-kind", x.cover ? "cover" : "painting");
+      pager.firstChild.setAttribute("href", "work.html#" + encodeURIComponent(x.medium || ""));
+      counter.textContent = group.length > 1 ? (n + 1) + " / " + group.length : "";
+      card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap");
+    }
+    size();
+    window.addEventListener("resize", function () { size(); goTo(current, true); });
+    setActive(start);
+    goTo(start, true);
+    try { reel.focus({ preventScroll: true }); } catch (err) { /* not essential */ }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          if (e.isIntersecting) setActive(((all.indexOf(e.target) - lead) % group.length + group.length) % group.length);
+        });
+      }, { root: reel, threshold: 0.6 });
+      all.forEach(function (s) { io.observe(s); });
+    }
+
+    /* swiping the picture to the left opens this work's own Instagram post, if its link is known */
+    var t0 = null;
+    reel.addEventListener("touchstart", function (e) { t0 = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+    reel.addEventListener("touchend", function (e) {
+      if (!t0 || !e.changedTouches.length) return;
+      var dx = e.changedTouches[0].clientX - t0.x, dy = e.changedTouches[0].clientY - t0.y;
+      t0 = null;
+      var x = group[current];
+      if (dx < -90 && Math.abs(dx) > Math.abs(dy) * 2 && !x.cover && igPost(x)) window.open(igPost(x), "_blank", "noopener");
+    }, { passive: true });
+  }
+
+  function igPost(w) { return /^https:\/\/(www\.)?instagram\.com\//.test(w.instagram || "") ? w.instagram : ""; }
+
+  function buildCard(w) {
     var c = w.cover || {};
-    var label = el("aside", { class: "label", "aria-label": "About this work" });
+    var label = el("div", {});
     label.append(el("p", { class: "label-maker", text: w.cover ? "Cover art by " + S.name : S.name }));
-    label.append(el("h1", { text: w.title }));
+    label.append(el("h1", { class: "work-title", text: w.title }));
     if (c.artist || c.album) label.append(el("p", { class: "label-line", text: [c.artist, c.album].filter(Boolean).join(", ") }));
     var line = [w.medium, w.year || c.year].filter(Boolean).join(", ");
     if (line) label.append(el("p", { class: "label-line", text: line }));
@@ -173,29 +294,69 @@
       desc.append(el("p", { class: "note", text: "Sample only: the night cabin painting cropped square, to show how the viewer works. Real covers will appear here." }));
     }
     if (desc.childNodes.length) label.append(desc);
-    var STATUS = { "available": "Available", "sold": "Sold", "not for sale": "Not for sale" };
-    var offer = [w.price, STATUS[w.status]].filter(Boolean).join(". ");
+    var STATUS = { "available": "Available", "reserved": "Reserved", "sold": "Sold", "not for sale": "Not for sale" };
+    var offer = [window.SHOW_PRICES === false ? "" : w.price, STATUS[w.status]].filter(Boolean).join(". ");
     var acts = el("div", { class: "label-acts" });
     if (offer) acts.append(el("p", { class: "label-price", text: offer }));
-    if (w.print) acts.append(el("p", { class: "label-line", text: "Also available as a print." }));
+    if (isWip(w)) acts.append(el("p", { class: "label-line wip-line", text: "Work in progress." + (w.updated ? " Last updated " + w.updated + "." : "") }));
+    if (w.print && !isWip(w)) {
+      acts.append(el("p", { class: "label-line" }, el("a", { href: "posters.html", text: "Also available as a poster" })));
+    }
     if (c.listen) acts.append(el("p", { class: "label-line" }, el("a", { href: c.listen, rel: "noopener", text: "Listen on Spotify" })));
     if (!isSample(w) && S.email) {
       var subject = (w.cover ? "Question about the cover: " : "Question about: ") + w.title;
       acts.append(el("p", { class: "label-line" }, el("a", { href: "mailto:" + S.email + "?subject=" + encodeURIComponent(subject), text: w.print || w.price || w.status === "available" ? "Ask about this work" : "Ask about this work or a similar one" })));
     }
+    if (!isSample(w) && igPost(w)) acts.append(el("p", { class: "label-line" }, el("a", { href: igPost(w), rel: "noopener", target: "_blank", text: "See this work on Instagram" })));
+    if (!isSample(w) && S.instagram) acts.append(el("p", { class: "label-line" }, el("a", { href: "https://ig.me/m/" + encodeURIComponent(S.instagram), rel: "noopener", target: "_blank", text: "Ask on Instagram" })));
     if (acts.childNodes.length) label.append(acts);
-    var pager = el("nav", { class: "pager", "aria-label": "More work" }, el("a", { href: "work.html#" + encodeURIComponent(w.medium || ""), text: "All work" }));
-    if (group.length > 1) pager.append(el("a", { href: workHref(prev), text: "Previous" }), el("a", { href: workHref(next), text: "Next" }));
-    root.append(stage, el("div", { class: "details" }, label, pager));
+    return label;
+  }
+
+  /* ---------- hover enlargement: shown in the card's place, never on the picture itself ---------- */
+  function attachZoom(stage, img, w, host) {
+    var canHover = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)");
+    if (!canHover || !canHover.matches || !host) return;
+    img.classList.add("zoomable");
+    var pane = null;
+    function show(ev) {
+      if (window.innerWidth <= 860) return;
+      var box = host.getBoundingClientRect();
+      var size = Math.min(460, box.width - 40, box.height - 40);
+      if (size < 220) return;
+      pane = el("div", { class: "zoom-pane", "aria-hidden": "true" });
+      pane.style.cssText = "width:" + size + "px;height:" + size + "px;background-image:url('" + w.image + "')";
+      pane._size = size;
+      host.append(pane);
+      host.classList.add("zooming");
+      move(ev);
+    }
+    function move(ev) {
+      if (!pane) return;
+      var rect = img.getBoundingClientRect(), size = pane._size;
+      var f = Math.min(3, Math.max(1.8, (img.naturalWidth || rect.width) / rect.width));
+      var x = Math.max(0, Math.min(rect.width, ev.clientX - rect.left)), y = Math.max(0, Math.min(rect.height, ev.clientY - rect.top));
+      pane.style.backgroundSize = rect.width * f + "px " + rect.height * f + "px";
+      pane.style.backgroundPosition = (size / 2 - x * f) + "px " + (size / 2 - y * f) + "px";
+    }
+    function hide() { if (pane) { pane.remove(); pane = null; host.classList.remove("zooming"); } }
+    img.addEventListener("mouseenter", show);
+    img.addEventListener("mousemove", move);
+    img.addEventListener("mouseleave", hide);
+    var reelEl = stage.closest(".reel");
+    if (reelEl) reelEl.addEventListener("scroll", hide, { passive: true });
   }
 
   /* ---------- painting on the wall, with optional detail views ---------- */
-  function paintingStage(w) {
+  function paintingStage(w, host) {
     var details = (w.details || []).filter(function (d) { return d && d.image; });
     var stage = el("div", { class: "stage" });
-    var img = el("img", { src: w.image, alt: w.alt || w.title });
+    var img = el("img", { src: w.image, alt: w.alt || w.title, loading: "lazy", decoding: "async" });
     stage.append(img);
-    if (!details.length) return stage;
+    if (!details.length) {
+      if (w.zoom) attachZoom(stage, img, w, host);
+      return stage;
+    }
     stage.classList.add("has-details");
     var cap = el("p", { class: "detail-cap", "aria-live": "polite" });
     var views = [{ image: w.image, thumb: w.thumb, alt: w.alt || w.title, caption: "", label: "Whole work" }]
@@ -291,6 +452,29 @@
     apply();
   }
 
+  /* ---------- horizontal slider: native scrolling and swiping, plus previous/next buttons ---------- */
+  function slider(items) {
+    var wrap = el("div", { class: "slider" });
+    var track = el("div", { class: "slider-track", tabindex: "0", role: "group", "aria-label": "Scroll sideways to see more" });
+    items.forEach(function (i) { track.append(i); });
+    var prev = el("button", { type: "button", class: "slider-btn slider-prev", "aria-label": "Show earlier works", text: "\u2039" });
+    var next = el("button", { type: "button", class: "slider-btn slider-next", "aria-label": "Show more works", text: "\u203A" });
+    function step(d) { track.scrollBy({ left: d * Math.max(200, track.clientWidth * 0.8), behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+    prev.addEventListener("click", function () { step(-1); });
+    next.addEventListener("click", function () { step(1); });
+    function update() {
+      var max = track.scrollWidth - track.clientWidth - 2;
+      prev.hidden = track.scrollLeft <= 2; next.hidden = track.scrollLeft >= max;
+      wrap.classList.toggle("has-more", max > 0);
+    }
+    track.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    track.querySelectorAll("img").forEach(function (im) { im.addEventListener("load", update); });
+    wrap.append(track, prev, next);
+    setTimeout(update, 0);
+    return wrap;
+  }
+
   /* ---------- collections ---------- */
   function initCollections() {
     var groups = window.COLLECTIONS || [];
@@ -302,27 +486,36 @@
       sec.append(head);
       sec.append(el("p", { text: list.length ? g.text : (g.empty || g.text) }));
       if (list.length) {
-        var strip = el("div", { class: "strip" });
-        list.slice(0, g.size === "l" ? 4 : 3).forEach(function (w) {
-          strip.append(el("a", { href: workHref(w), "aria-label": w.title }, el("img", { src: w.thumb, alt: "", loading: "lazy" })));
-        });
-        sec.append(strip);
+        sec.append(slider(list.map(function (w) {
+          var a = el("a", { href: workHref(w), "aria-label": w.title + (isWip(w) ? " (in progress)" : "") }, el("img", { src: w.thumb, alt: "", loading: "lazy" }));
+          if (isWip(w)) a.append(wipBadge());
+          return a;
+        })));
         sec.append(el("p", { class: "coll-link" }, el("a", { href: "work.html" + (g.hash ? "#" + encodeURIComponent(g.hash) : ""), text: g.link || "See all" })));
       } else {
         sec.append(el("p", { class: "coll-soon", text: "In preparation" }));
       }
       root.append(sec);
     });
-    var items = ARCH.items || [];
-    var band = document.getElementById("archive-band");
-    band.querySelector("#archive-blurb").textContent =
-      (ARCH.maker ? "Work by " + ARCH.maker + ", my grandfather." : "Work by my grandfather.") +
-      (items.length ? " " + items.length + " works, arranged by colour." : " The photos are being prepared.");
-    var arch = band.querySelector("#strip-archive");
-    items.slice(0, 5).forEach(function (it) { arch.append(el("img", { src: it.thumb, alt: "" })); });
+    /* the archive: one more scrolling row, in colour order like the archive page itself */
+    var items = (ARCH.items || []).slice();
+    if (items.length) {
+      items.sort(function (a, b) {
+        function key(it) { return (it.sat < 0.15) ? 1000 + (it.lum || 0) * 100 : it.hue; }
+        return key(a) - key(b);
+      });
+      var asec = el("section", { class: "coll coll-l" }, el("h2", { text: "Archive of " + (ARCH.maker || "my grandfather") }));
+      asec.append(slider(items.map(function (it) {
+        var im = el("img", { src: it.thumb, alt: "", loading: "lazy", draggable: "false" });
+        if (it.w && it.h) { im.setAttribute("width", it.w); im.setAttribute("height", it.h); }
+        return el("a", { href: "archive.html", "aria-label": (it.title || "Archive work") + ", open the archive" }, im);
+      })));
+      asec.append(el("p", { class: "coll-link" }, el("a", { href: "archive.html", text: "Open the archive" })));
+      root.append(asec);
+    }
   }
 
-  /* ---------- archive: colour mosaic, enhancement switch, lightbox ---------- */
+  /* ---------- archive: colour mosaic, lightbox ---------- */
   function previewItems() {
     // Stand-ins for the layout only: different crops of the paintings already on the site.
     var pool = WORKS.filter(function (w) { return !w.cover; });
@@ -357,12 +550,10 @@
       return;
     }
 
-    var stored = store("sj-enhance");
-    var state = { sort: "colour", enhanced: stored === null ? ARCH.enhanceDefault !== false : stored === "1" };
-    var hasEnh = preview || items.some(function (it) { return it.thumbEnhanced; });
+    var state = { sort: "colour" };
     var list = [], cur = 0;
 
-    function src(it, big) { return (state.enhanced && it[big ? "imageEnhanced" : "thumbEnhanced"]) || (big ? it.image : it.thumb); }
+    function src(it, big) { return big ? it.image : it.thumb; }
     function sorted() {
       if (state.sort !== "colour") return items.slice();
       function key(it) { return (it.sat < 0.15) ? 1000 + (it.lum || 0) * 100 : it.hue; }
@@ -383,7 +574,6 @@
       var it = list[cur];
       big.src = it.preview ? it.image : src(it, true);
       big.alt = it.alt || it.title || "";
-      big.style.filter = (it.preview && state.enhanced) ? "contrast(1.1) saturate(1.18) brightness(1.06)" : "";
       cap.textContent = [it.title, it.year, it.medium].filter(Boolean).join(", ");
       if (it.description) cap.append(el("span", { class: "lb-desc", text: it.description }));
       if (it.chosenBy) cap.append(el("span", { class: "lb-desc", text: "Chosen by " + it.chosenBy }));
@@ -425,37 +615,12 @@
       list = sorted();
       root.textContent = "";
       list.forEach(function (it, i) { root.append(tile(it, i)); });
-      root.classList.toggle("is-enhanced", state.enhanced);
-      Array.prototype.forEach.call(sortButtons, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-sort") === state.sort)); });
     }
-    function applyEnhancement() {
-      root.classList.toggle("is-enhanced", state.enhanced);
-      Array.prototype.forEach.call(root.querySelectorAll("img[data-i]"), function (img) { img.src = src(list[+img.getAttribute("data-i")], false); });
-      if (dlg.open) show(cur);
-    }
-
-    /* control bar */
-    var sortGroup = el("div", { class: "bar-group", role: "group", "aria-label": "Arrange the work" });
-    var sortButtons = [];
-    [["colour", "By colour"], ["added", "In order added"]].forEach(function (s) {
-      var b = el("button", { type: "button", text: s[1], "data-sort": s[0], "aria-pressed": "false" });
-      b.addEventListener("click", function () { state.sort = s[0]; render(); });
-      sortButtons.push(b);
-      sortGroup.append(b);
-    });
-    bar.append(sortGroup);
-    if (hasEnh) {
-      var cb = el("input", { type: "checkbox", role: "switch" });
-      cb.checked = state.enhanced;
-      cb.addEventListener("change", function () { state.enhanced = cb.checked; store("sj-enhance", cb.checked ? "1" : "0"); applyEnhancement(); });
-      bar.append(el("label", { class: "switch" }, cb, el("span", { class: "knob", "aria-hidden": "true" }, null), el("span", { text: "Enhanced photos" })));
-      notes.append(el("p", { text: preview ? "Preview: the switch here applies a simple colour filter to stand in for real enhanced photos." : (ARCH.enhanceNote || "") }));
-    }
+    bar.remove();
     if (preview) {
       notes.append(el("p", { text: "Layout preview. These tiles are crops of Studio Jorian paintings used as stand-ins. They are not the archive." }));
     }
     if (!notes.children.length) notes.remove();
-    bar.hidden = false;
     render();
   }
 
@@ -477,19 +642,84 @@
     });
   }
 
+  /* ---------- posters ---------- */
+  var PR = window.PRINTS || { sizes: [] };
+  function money(v) { return (PR.currency || "\u20AC") + v; }
+  function initPosters() {
+    var root = document.getElementById("posters");
+    root.append(el("p", { class: "lede", text: "Most of my paintings and watercolors are available as posters." }));
+    if (PR.examples && PR.examples.length) {
+      root.append(el("h2", { text: "Examples" }));
+      var gal = el("div", { class: "poster-examples" });
+      PR.examples.forEach(function (x) {
+        var fig = el("figure", {});
+        fig.append(el("a", { href: x.image, "aria-label": x.title + ", larger" }, el("img", { src: x.thumb, width: x.w, height: x.h, alt: x.alt || x.title, loading: "lazy" })));
+        var cap = el("figcaption", {});
+        cap.append(x.work ? el("a", { href: "artwork.html?id=" + encodeURIComponent(x.work), text: x.title }) : document.createTextNode(x.title));
+        fig.append(cap);
+        gal.append(fig);
+      });
+      root.append(gal);
+    }
+    var table = el("table", { class: "price-table" }, el("caption", { text: "Poster sizes and prices" }));
+    var head = el("tr", {}, el("th", { scope: "col", text: "Size" }), el("th", { scope: "col", text: "Price" }));
+    table.append(el("thead", {}, head));
+    var tb = el("tbody");
+    PR.sizes.forEach(function (r) { tb.append(el("tr", {}, el("th", { scope: "row", text: r.size }), el("td", { text: money(r.price) }))); });
+    table.append(tb);
+    root.append(table);
+    if (PR.vatText) root.append(el("p", { class: "fine", text: PR.vatText }));
+    if (PR.material) root.append(el("p", { text: "Material: " + PR.material.replace(/\.$/, "") + "." }));
+    if (PR.layout) root.append(el("p", { text: PR.layout }));
+    root.append(el("h2", { text: "Shipping" }));
+    if (PR.shipping) { root.append(el("p", { text: "Shipping within the Netherlands: " + money(PR.shipping.fee) + " per order." })); root.append(el("p", { text: PR.shipping.text })); }
+    if (hasBusiness || PREVIEW_ALL) root.append(el("p", {}, el("a", { href: "info.html", text: "Shipping, returns and cancelling" })));
+    root.append(el("h2", { text: "How to order" }));
+    root.append(el("p", { text: PR.ordering }));
+    var links = el("p", {});
+    if (S.email) links.append(el("a", { class: "btn", href: "mailto:" + S.email + "?subject=" + encodeURIComponent("Poster order") + "&body=" + encodeURIComponent("Work:\nSize:\nDelivery address:\n"), text: "Order by email" }));
+    if (S.instagram) { links.append(document.createTextNode(" ")); links.append(el("a", { href: "https://ig.me/m/" + encodeURIComponent(S.instagram), rel: "noopener", target: "_blank", text: "or message me on Instagram" })); }
+    root.append(links);
+    root.append(el("p", { class: "fine" }, document.createTextNode("To see which works are available, "), el("a", { href: "work.html", text: "browse the work" }), document.createTextNode(". Album covers and woodwork are not offered as posters.")));
+  }
+
   /* ---------- business details ---------- */
   function initInfo() {
     var root = document.getElementById("info");
-    var B = PREVIEW_ALL ? { name: "Studio Jorian (sample)", kvk: "12345678 (sample)", vat: "NL000000000B00 (sample)", address: "Street 1, 1234 AB Place (sample)", shipping: "A sample paragraph about how shipping costs are worked out.", returns: "A sample paragraph about returns and the right of withdrawal." } : BUSINESS;
+    var B = PREVIEW_ALL ? {
+      name: "Studio Jorian (sample)", kvk: "12345678 (sample)", vat: "NL000000000B00 (sample)", address: "Street 1, 1234 AB Place (sample)", phone: "+31 6 00000000 (sample)",
+      payment: "A sample paragraph about how and when you pay.",
+      shipping: "A sample paragraph about how shipping costs are worked out.",
+      returns: "A sample paragraph about changing your mind: the 14 days, how to cancel, who pays the return, when you get your money back.",
+      defects: "A sample paragraph about what happens if a work arrives damaged or is not as described.",
+      commissions: "A sample paragraph about commissions.",
+      complaints: "A sample paragraph about how to make a complaint."
+    } : BUSINESS;
+    /* Plain sections first, the formal details last. */
+    [["payment", "Paying"], ["shipping", "Shipping"], ["returns", "Changing your mind"], ["defects", "If something is wrong"], ["commissions", "Commissions"], ["complaints", "Complaints"]].forEach(function (f) {
+      if (B[f[0]]) { root.append(el("h2", { id: f[0], text: f[1] })); paragraphs(B[f[0]]).forEach(function (x) { root.append(x); }); }
+    });
+    if (hasBusiness || PREVIEW_ALL) {
+      /* Official EU notice, shown unchanged (the rules do not allow editing it). */
+      root.append(el("h2", { text: "Legal guarantee" }));
+      root.append(el("p", {}, el("a", { href: "img/eu-legal-guarantee-notice.jpg" }, el("img", { class: "eu-notice", src: "img/eu-legal-guarantee-notice.jpg", width: "1253", height: "1773", loading: "lazy", alt: "EU notice on the legal guarantee: minimum two-year legal guarantee protection for goods sold in the European Union. Consumers can claim free repair or replacement, and in some cases a price reduction or full reimbursement, if goods do not match the description or do not function as intended. Contact the seller as soon as possible and provide proof of purchase. More information: europa.eu/youreurope/guarantees." }))));
+      root.append(el("p", { class: "fine" }, document.createTextNode("More about your rights: "), el("a", { href: "https://europa.eu/youreurope/guarantees", rel: "noopener", text: "europa.eu/youreurope/guarantees" })));
+    }
+    if (B.terms) { root.append(el("h2", { text: "Other terms" })); paragraphs(B.terms).forEach(function (x) { root.append(x); }); }
+    root.append(el("h2", { text: "Who I am" }));
     var dl = el("dl", { class: "contact-list" });
-    [["name", "Trading name"], ["kvk", "KVK number"], ["vat", "VAT number"], ["address", "Address"]].forEach(function (f) {
+    [["name", "Trading name"], ["kvk", "KVK number"], ["vat", "VAT number"], ["address", "Address"], ["phone", "Phone"]].forEach(function (f) {
       if (B[f[0]]) dl.append(el("dt", { text: f[1] }), el("dd", { text: B[f[0]] }));
     });
     if (S.email) dl.append(el("dt", { text: "Email" }), el("dd", {}, el("a", { href: "mailto:" + S.email, text: S.email })));
+    if (S.instagram) dl.append(el("dt", { text: "Instagram" }), el("dd", {}, el("a", { href: igUrl(), rel: "noopener", text: "@" + S.instagram })));
     root.append(dl);
-    [["shipping", "Shipping"], ["returns", "Returns and withdrawal"], ["terms", "Terms"]].forEach(function (f) {
-      if (B[f[0]]) { root.append(el("h2", { text: f[1] })); paragraphs(B[f[0]]).forEach(function (x) { root.append(x); }); }
-    });
+    if (B.returns && S.email) {
+      root.append(el("h2", { text: "Cancel a purchase" }));
+      root.append(el("p", { text: "To cancel within the 14 days, send me the details below by email or Instagram. You can use your own words; the form only lists what I need." }));
+      var form = ["To: " + (B.name || "Studio Jorian") + (B.address ? ", " + B.address : "") + ", " + S.email, "", "I hereby give notice that I withdraw from my purchase of the following:", "", "Ordered on / received on:", "Name:", "Address:", "Date:"].join("\n");
+      root.append(el("p", {}, el("a", { class: "btn", href: "mailto:" + S.email + "?subject=" + encodeURIComponent("Cancelling my purchase") + "&body=" + encodeURIComponent(form), text: "Cancel a purchase by email" })));
+    }
   }
 
   /* ---------- contact ---------- */
@@ -525,8 +755,20 @@
       var k = kinds[cur];
       aside.textContent = "";
       aside.append(el("h2", { text: k.title }));
-      aside.append(el("p", { text: k.status === "soon" ? "This is being prepared. You can still ask what is possible." : "Tell me what you have in mind. Rough is fine." }));
+      if (k.status === "soon") aside.append(el("p", { text: "This is being prepared. You can still ask what is possible." }));
       if (S.email) aside.append(el("p", {}, el("a", { class: "btn", href: mailto(), text: k.status === "soon" ? "Ask about this" : "Write to me" })));
+      if (S.instagram) {
+        var ig = el("p", { class: "ig-alt" }, document.createTextNode("Or "),
+          el("a", { href: "https://ig.me/m/" + encodeURIComponent(S.instagram), rel: "noopener", target: "_blank", text: "message me on Instagram" }));
+        var copy = el("button", { type: "button", class: "copy-btn", text: "Copy a starting message" });
+        copy.addEventListener("click", function () {
+          var txt = (C2.template || []).filter(function (l) { return l.indexOf("attach") < 0; }).join("\n").replace("Hello,", "Hello, I would like to ask about: " + k.title + ".");
+          var done = function () { copy.textContent = "Copied"; setTimeout(function () { copy.textContent = "Copy a starting message"; }, 2500); };
+          try { navigator.clipboard.writeText(txt).then(done, function () { copy.textContent = "Copying is not available here"; }); } catch (e) { copy.textContent = "Copying is not available here"; }
+        });
+        ig.append(document.createTextNode(" "), copy);
+        aside.append(ig, el("p", { class: "ig-note", text: "Instagram cannot fill in the message for you. Paste it there, and send your sketches and photos in the same chat." }));
+      }
       if (C2.bring && C2.bring.length) {
         aside.append(el("p", { class: "bring-h", text: "It helps if you send" }));
         var ul = el("ul", { class: "bring" });
@@ -538,7 +780,7 @@
       var row = el("div", { class: "kind" + (k.status === "soon" ? " is-soon" : "") });
       var b = el("button", { type: "button", role: "radio", class: "kind-btn" }, el("span", { class: "kind-title", text: k.title }));
       if (k.status === "soon") b.append(el("span", { class: "badge", text: "Coming" }));
-      b.append(el("span", { class: "kind-text", text: k.text }));
+      if (k.text) b.append(el("span", { class: "kind-text", text: k.text }));
       b.addEventListener("click", function () { cur = i; render(); });
       b.addEventListener("keydown", function (e) {
         var d = (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : (e.key === "ArrowUp" || e.key === "ArrowLeft") ? -1 : 0;
@@ -562,7 +804,9 @@
       C2.steps.forEach(function (t) { ol.append(el("li", { text: t })); });
       root.append(ol);
     }
-    if (C2.terms) root.append(el("h2", { text: "Terms" })); paragraphs(C2.terms).forEach(function (x) { root.append(x); });
+    if (hasBusiness && BUSINESS.commissions) {
+      root.append(el("p", { class: "fine" }, el("a", { href: "info.html#commissions", text: "Terms for commissions" })));
+    } else if (C2.terms) { root.append(el("h2", { text: "Terms" })); paragraphs(C2.terms).forEach(function (x) { root.append(x); }); }
   }
 
   /* ---------- about ---------- */
@@ -578,13 +822,14 @@
       } else fig.remove();
     }
     if (!root || !A.story) return;
-    paragraphs(A.story).forEach(function (p) { root.append(p); });
+    var story = LATER_ON ? A.story.replace(/\{\{\/?later\}\}/g, "") : A.story.replace(/\{\{later\}\}[\s\S]*?\{\{\/later\}\}/g, "");
+    paragraphs(story).forEach(function (p) { root.append(p); });
   }
 
   /* ---------- home: two columns that drift on their own and can be moved by hand ---------- */
   function initHome() {
     var cols = Array.prototype.slice.call(document.querySelectorAll(".col"));
-    var pool = WORKS.filter(function (w) { return !isSample(w); });
+    var pool = WORKS.filter(function (w) { return !isSample(w) && w.home !== false; });
     var feat = pool.filter(function (w) { return typeof w.featured === "number"; });
     if (feat.length) pool = feat.sort(function (a, b) { return a.featured - b.featured; });
     if (!cols.length || !pool.length) return;
@@ -686,6 +931,6 @@
     });
   }
 
-  var init = { home: initHome, work: initWork, artwork: initArtwork, collections: initCollections, archive: initArchive, journal: initJournal, contact: initContact, commissions: initCommissions, about: initAbout, info: initInfo }[page];
+  var init = { home: initHome, work: initWork, artwork: initArtwork, collections: initCollections, archive: initArchive, journal: initJournal, contact: initContact, commissions: initCommissions, about: initAbout, info: initInfo, posters: initPosters }[page];
   if (init) init();
 })();
